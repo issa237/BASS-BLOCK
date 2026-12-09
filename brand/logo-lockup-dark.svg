@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="160" viewBox="0 0 640 160">
+  <!-- BASS BLOCK — Primary Horizontal Lockup on Matte Charcoal (3C + 4A Pure Flat) -->
+  <rect width="640" height="160" rx="20" fill="#121211"/>
+  <g transform="translate(40, 32) scale(0.75)">
+    <rect x="4" y="4" width="120" height="120" rx="28" fill="#F4F2EC"/>
+    <rect x="26" y="26" width="35" height="35" rx="6" fill="#0D9488"/>
+    <circle cx="84.5" cy="43.5" r="17.5" fill="#D99B26"/>
+    <rect x="26" y="69" width="76" height="33" rx="7" fill="#121211"/>
+  </g>
+  <text x="164" y="97" font-family="-apple-system, 'SF Pro Display', 'Inter', 'Helvetica Neue', sans-serif" font-size="48" font-weight="800" letter-spacing="3.5"><tspan fill="#F4F2EC">BASS</tspan><tspan dx="14" fill="#14B8A6">BLOCK</tspan></text>
+</svg>

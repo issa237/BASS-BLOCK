@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 128 128">
+  <!-- BASS BLOCK — 2C Swiss Modular Matrix Monochrome Silhouette (currentColor) -->
+  <rect x="7" y="7" width="114" height="114" rx="25" fill="none" stroke="currentColor" stroke-width="6"/>
+  <rect x="26" y="26" width="35" height="35" rx="6" fill="currentColor"/>
+  <circle cx="84.5" cy="43.5" r="17.5" fill="currentColor"/>
+  <rect x="26" y="69" width="76" height="33" rx="7" fill="currentColor"/>
+</svg>

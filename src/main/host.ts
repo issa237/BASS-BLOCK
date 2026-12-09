@@ -57,10 +57,16 @@ interface OpenView {
   ctx: BlockContext;
 }
 
+type SidebarMode = "full" | "compact" | "hidden";
+
 interface Settings {
   agent: AgentId;
   customAgents?: CustomAgentConfig[];
+  sidebarMode?: SidebarMode;
+  onboardingDone?: boolean;
 }
+
+let isSnapshotRun = false;
 
 let win: BrowserWindow | null = null;
 const views = new Map<string, OpenView>();
@@ -88,7 +94,7 @@ function writeJson(file: string, value: unknown) {
   fs.writeFileSync(file, JSON.stringify(value, null, 2));
 }
 function settings(): Settings {
-  return readJson<Settings>(paths.settingsFile(), { agent: "claude", customAgents: [] });
+  return readJson<Settings>(paths.settingsFile(), { agent: "claude", customAgents: [], sidebarMode: "full", onboardingDone: false });
 }
 
 async function ensureApproved(m: BlockManifest): Promise<boolean> {
@@ -125,7 +131,7 @@ function pushLog(id: string, level: string, text: string) {
 setBlockLogSink(pushLog);
 
 function viewBgColor(): string {
-  return nativeTheme.shouldUseDarkColors ? "#0b1120" : "#ffffff";
+  return nativeTheme.shouldUseDarkColors ? "#141412" : "#F4F2EC";
 }
 
 function loadManifestOrThrow(id: string): BlockManifest {
@@ -528,17 +534,25 @@ function installHostIpc() {
     templates: TEMPLATES,
     platform: process.platform,
     arch: process.arch,
+    isSnapshot: isSnapshotRun,
+    forceTour: process.env.BB_SHOW_TOUR === "1",
   }));
   hostHandle("host:listBlocks", () => blockList());
   hostHandle("host:getSettings", () => settings());
   hostHandle("host:setSettings", (patch: Partial<Settings>) => {
     const cur = settings();
+    const sidebarMode: SidebarMode =
+      patch.sidebarMode === "full" || patch.sidebarMode === "compact" || patch.sidebarMode === "hidden"
+        ? patch.sidebarMode
+        : (cur.sidebarMode ?? "full");
     const next: Settings = {
       ...cur,
       ...patch,
       agent: typeof patch.agent === "string" && patch.agent.trim() ? patch.agent.trim() : cur.agent,
+      sidebarMode,
+      onboardingDone: typeof patch.onboardingDone === "boolean" ? patch.onboardingDone : Boolean(cur.onboardingDone),
     };
-    writeJson(paths.settingsFile(), next);
+    if (!isSnapshotRun) writeJson(paths.settingsFile(), next);
     return next;
   });
   hostHandle("host:detectAgents", () => detectAgents(settings().customAgents ?? []));
@@ -841,6 +855,7 @@ function installHostIpc() {
 
 // ---------------------------------------------------------------------------
 export function startHost(opts: { openId?: string; snapshot?: string }) {
+  isSnapshotRun = Boolean(opts.snapshot);
   if (!app.requestSingleInstanceLock()) {
     app.quit();
     return;
@@ -956,7 +971,14 @@ function installAppMenu() {
       },
       {
         label: "View",
-        submenu: [{ role: "togglefullscreen" }, { type: "separator" }, { label: "Host Developer Tools", click: () => win?.webContents.toggleDevTools() }],
+        submenu: [
+          { label: "Cycle Sidebar Layout", accelerator: "CmdOrCtrl+B", click: send("sidebar") },
+          { label: "Replay App Walkthrough…", click: send("tour") },
+          { type: "separator" },
+          { role: "togglefullscreen" },
+          { type: "separator" },
+          { label: "Host Developer Tools", click: () => win?.webContents.toggleDevTools() },
+        ],
       },
       { role: "windowMenu" },
     ]),

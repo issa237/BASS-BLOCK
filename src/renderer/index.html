@@ -10,21 +10,28 @@
     <aside id="sidebar">
       <div class="traffic-space drag"></div>
       <div class="brand drag">
-        <svg class="logo" viewBox="0 0 32 32" aria-hidden="true" focusable="false">
-          <rect x="3" y="15" width="12" height="12" rx="3" class="l1" />
-          <rect x="17" y="15" width="12" height="12" rx="3" class="l2" />
-          <rect x="10" y="3" width="12" height="12" rx="3" class="l3" />
+        <svg class="logo" viewBox="0 0 128 128" aria-hidden="true" focusable="false">
+          <rect x="4" y="4" width="120" height="120" rx="28" class="l-tile" />
+          <rect x="26" y="26" width="35" height="35" rx="6" class="l-mod" />
+          <circle cx="84.5" cy="43.5" r="17.5" class="l-dial" />
+          <rect x="26" y="69" width="76" height="33" rx="7" class="l-base" />
         </svg>
-        <span>BASS BLOCK</span>
+        <span class="wordmark"><span class="wm-bass">BASS</span><span class="wm-block">BLOCK</span></span>
+        <button id="btn-sidebar-minimize" class="side-toggle" title="Compact sidebar — icons only (⌘B)" aria-label="Minimize sidebar">
+          <svg viewBox="0 0 20 20" aria-hidden="true">
+            <rect x="2.5" y="3.5" width="15" height="13" rx="2" />
+            <path d="M7.5 3.5v13M13.5 7.5L11 10l2.5 2.5" />
+          </svg>
+        </button>
       </div>
       <nav class="nav">
-        <button class="nav-item" data-nav="home" id="nav-home" aria-label="All blocks">
+        <button class="nav-item" data-nav="home" id="nav-home" title="All blocks" aria-label="All blocks">
           <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 3h6v6H3zM11 3h6v6h-6zM3 11h6v6H3zM11 11h6v6h-6z" /></svg>
-          All blocks
+          <span class="nav-label">All blocks</span>
         </button>
-        <button class="nav-item" id="nav-new">
+        <button class="nav-item" id="nav-new" title="New block (⌘N)" aria-label="New block">
           <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 4v12M4 10h12" /></svg>
-          New block
+          <span class="nav-label">New block</span>
         </button>
       </nav>
       <section class="side-section">
@@ -37,9 +44,9 @@
         <ul id="block-list" class="side-list"></ul>
       </section>
       <footer class="side-footer">
-        <button id="btn-settings" class="nav-item">
+        <button id="btn-settings" class="nav-item" title="AI settings" aria-label="AI settings">
           <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="2.6" /><path d="M10 2.5v2.2M10 15.3v2.2M2.5 10h2.2M15.3 10h2.2M4.7 4.7l1.6 1.6M13.7 13.7l1.6 1.6M4.7 15.3l1.6-1.6M13.7 6.3l1.6-1.6" /></svg>
-          <span>AI settings</span>
+          <span class="nav-label">AI settings</span>
           <span class="agent-pill" id="agent-pill" aria-live="polite">—</span>
         </button>
       </footer>
@@ -63,6 +70,7 @@
     </main>
 
     <div id="modal-root"></div>
+    <div id="tour-root"></div>
     <div id="toast-root" aria-live="polite"></div>
     <script src="app.js"></script>
   </body>

@@ -1,7 +1,7 @@
 {
   "name": "bassblock",
   "productName": "BASS BLOCK",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "BASS BLOCK: one macOS host app for AI-generated software blocks",
   "private": true,
   "main": "dist/main.js",

@@ -57,6 +57,10 @@ type AgentEvent =
 
 declare const host: any;
 
+const WHOP_GUIDE_URL = "https://whop.com/bass-blocks-doc/bass-block-official-handbook-100-pro-prompts-vault";
+
+type SidebarMode = "full" | "compact" | "hidden";
+
 // ---------------------------------------------------------------- state
 const state = {
   blocks: [] as BlockItem[],
@@ -67,8 +71,11 @@ const state = {
   agents: [] as AgentInfo[],
   runtimes: [] as RuntimeInfo[],
   agent: "claude",
+  sidebarMode: "full" as SidebarMode,
+  platform: "darwin",
   logsOpen: false,
   modalOpen: false,
+  tourOpen: false,
   metrics: {} as Record<string, { memoryMb: number; cpu: number }>,
   /** Per-block AI jobs, so a hidden progress dialog can be reopened. */
   jobs: new Map<string, { jobId: string; kind: "create" | "edit"; request: string; events: AgentEvent[]; done?: Extract<AgentEvent, { type: "done" }> }>(),
@@ -121,6 +128,8 @@ const ICONS = {
   square: '<rect x="4" y="4" width="12" height="12" rx="3"/>',
   terminal: '<path d="M4.5 6l3.5 4-3.5 4M10 14.5h5.5"/>',
   bolt: '<path d="M11 2.5L4.5 11H10l-1 6.5L15.5 9H10z"/>',
+  sidebarExpand: '<rect x="2.5" y="3.5" width="15" height="13" rx="2"/><path d="M7.5 3.5v13M11 7.5l2.5 2.5-2.5 2.5"/>',
+  guide: '<path d="M3.5 5.2A2.2 2.2 0 015.7 3H10v13.5H5.7a2.2 2.2 0 00-2.2 2.2zM16.5 5.2A2.2 2.2 0 0014.3 3H10v13.5h4.3a2.2 2.2 0 012.2 2.2z"/>',
 };
 const bicon = (emoji: string, lg = false) => h("span", { class: `bicon ${lg ? "lg" : ""}`, "aria-hidden": "true" }, emoji);
 const PERM_CHIPS: [RegExp, string, string][] = [
@@ -229,6 +238,7 @@ async function toggleSplitMenu() {
 function syncViewport() {
   const el = $("#block-viewport");
   const r = el.getBoundingClientRect();
+  const overlay = state.modalOpen || state.tourOpen;
   const hasSplit = Boolean(state.view !== "home" && state.splitView && state.splitView !== state.view);
   el.classList.toggle("split", hasSplit);
   if (hasSplit) {
@@ -236,13 +246,42 @@ function syncViewport() {
     const primary = { x: r.left, y: r.top, width: half, height: r.height };
     const secondary = { x: r.left + half + 1, y: r.top, width: Math.max(0, r.width - half - 1), height: r.height };
     host.setViewBounds(primary, secondary);
-    host.showBlock(!state.modalOpen ? state.view : null, !state.modalOpen ? state.splitView : null);
+    host.showBlock(!overlay ? state.view : null, !overlay ? state.splitView : null);
   } else {
     host.setViewBounds({ x: r.left, y: r.top, width: r.width, height: r.height }, null);
-    host.showBlock(state.view !== "home" && !state.modalOpen ? state.view : null, null);
+    host.showBlock(state.view !== "home" && !overlay ? state.view : null, null);
   }
 }
-new ResizeObserver(syncViewport).observe(document.body);
+const vpObserver = new ResizeObserver(syncViewport);
+vpObserver.observe(document.body);
+vpObserver.observe($("#block-viewport"));
+
+let sidebarTouched = false;
+
+/** 3-state collapsible sidebar: full -> compact (icons only) -> hidden (restored via topbar icon). */
+function applySidebarMode(mode: SidebarMode, persist = true) {
+  if (persist) sidebarTouched = true;
+  state.sidebarMode = mode;
+  document.body.classList.toggle("side-compact", mode === "compact");
+  document.body.classList.toggle("side-hidden", mode === "hidden");
+  const minBtn = $("#btn-sidebar-minimize");
+  if (minBtn) {
+    const tip = mode === "full" ? "Compact sidebar — icons only (⌘B)" : "Hide sidebar (⌘B)";
+    minBtn.title = tip;
+    minBtn.setAttribute("aria-label", tip);
+  }
+  renderTopbar();
+  requestAnimationFrame(syncViewport);
+  setTimeout(syncViewport, 200);
+  if (persist) host.setSettings({ sidebarMode: mode }).catch(() => {});
+}
+function cycleSidebarMinimize() {
+  const next: SidebarMode = state.sidebarMode === "full" ? "compact" : state.sidebarMode === "compact" ? "hidden" : "full";
+  applySidebarMode(next, true);
+}
+function restoreSidebar() {
+  applySidebarMode("full", true);
+}
 
 // ---------------------------------------------------------------- render
 function render() {
@@ -265,7 +304,7 @@ function renderSidebar() {
       const isCurrent = state.view === id || state.splitView === id;
       return h(
         "li",
-        { class: `side-row ${isCurrent ? "active" : ""}`, onclick: () => openBlock(id) },
+        { class: `side-row ${isCurrent ? "active" : ""}`, title: b?.name ?? id, onclick: () => openBlock(id) },
         bicon(b?.icon ?? "▦"),
         h("span", { class: "label" }, b?.name ?? id),
         h("button", { class: "x", title: "Close", "aria-label": `Close ${b?.name ?? id}`, onclick: (e: Event) => (e.stopPropagation(), closeBlock(id)) }, svg(ICONS.close)),
@@ -277,7 +316,7 @@ function renderSidebar() {
     ...state.blocks.map((b) =>
       h(
         "li",
-        { class: "side-row", onclick: () => (b.building ? showProgress(b.id) : openBlock(b.id)), oncontextmenu: (e: Event) => (e.preventDefault(), blockMenu(b.id)) },
+        { class: "side-row", title: b.name, onclick: () => (b.building ? showProgress(b.id) : openBlock(b.id)), oncontextmenu: (e: Event) => (e.preventDefault(), blockMenu(b.id)) },
         bicon(b.icon),
         h("span", { class: "label" }, b.name),
         b.building ? h("span", { class: "spinner", title: "AI is working on this block" }) : !b.ok ? h("span", { class: "dot err", title: b.error }) : null,
@@ -301,6 +340,16 @@ function topBtn(label: string, icon: string, onclick: () => void, opts: { primar
 
 function renderTopbar() {
   const bar = $("#topbar");
+  const restoreBtn =
+    state.sidebarMode === "hidden"
+      ? (() => {
+          const btn = topBtn("Show sidebar", ICONS.sidebarExpand, restoreSidebar, { iconOnly: true, title: "Show sidebar (⌘B)" });
+          btn.id = "btn-sidebar-restore";
+          btn.classList.add("side-restore-btn");
+          return btn;
+        })()
+      : null;
+
   if (state.view === "home") {
     const input = h("input", {
       class: "search",
@@ -314,11 +363,25 @@ function renderTopbar() {
       },
     });
     const search = h("label", { class: "search-wrap" }, svg(ICONS.search), input);
+    const guideBtn = h(
+      "button",
+      {
+        id: "btn-whop-guide",
+        class: "btn btn-guide",
+        title: "Browse guides & curated prompt packs for every use case and profession on Whop",
+        onclick: () => host.openExternal(WHOP_GUIDE_URL),
+      },
+      svg(ICONS.guide),
+      "Prompts & Guides ↗",
+    );
     const newBtn = topBtn("New block", ICONS.plus, () => showCreate(), { primary: true });
+    newBtn.id = "btn-new-block";
     newBtn.append(h("span", { class: "kbd" }, "⌘N"));
     bar.replaceChildren(
       ...nodes(
+        restoreBtn,
         h("h1", {}, "Blocks", state.blocks.length ? h("span", { class: "count num" }, ` ${state.blocks.length}`) : null),
+        guideBtn,
         h("span", { class: "spacer" }),
         state.blocks.length ? search : null,
         newBtn,
@@ -332,6 +395,7 @@ function renderTopbar() {
   const m = state.metrics[id];
   const busy = state.jobs.has(id) && !state.jobs.get(id)!.done;
   bar.replaceChildren(...nodes(
+    restoreBtn,
     h(
       "div",
       { class: "crumb" },
@@ -1084,7 +1148,21 @@ async function showSettings() {
         ),
       ),
     ],
-    foot: [h("span", { class: "hint" }, `BASS BLOCK ${info.version} · ${info.platform}/${info.arch}`), h("span", { class: "spacer" })],
+    foot: [
+      h("span", { class: "hint" }, `BASS BLOCK ${info.version} · ${info.platform}/${info.arch}`),
+      h("span", { class: "spacer" }),
+      h(
+        "button",
+        {
+          class: "btn ghost small",
+          onclick: () => {
+            closeModal();
+            startOnboardingTour(true);
+          },
+        },
+        "Replay walkthrough",
+      ),
+    ],
   });
 }
 
@@ -1465,6 +1543,240 @@ function showLinkAgent() {
   });
 }
 
+// ---------------------------------------------------------------- first-launch onboarding tour
+interface TourStep {
+  target: string | null;
+  placement: "center" | "right" | "bottom" | "top-right";
+  title: string;
+  body: string;
+}
+
+const TOUR_STEPS: TourStep[] = [
+  {
+    target: null,
+    placement: "center",
+    title: "Welcome to BASS BLOCK",
+    body: "Build and run custom local apps just by describing what you need. Take a 30-second tour of each button—you can skip anytime.",
+  },
+  {
+    target: "#btn-sidebar-minimize",
+    placement: "right",
+    title: "3-State Sidebar Layout",
+    body: "Click here (or press ⌘B) to switch the sidebar from Full (icons + names) → Compact (icons only) → Hidden for full-screen focus. When hidden, a top-bar icon brings it right back.",
+  },
+  {
+    target: "#nav-home",
+    placement: "right",
+    title: "All Blocks & Library",
+    body: "Return to your full block grid anytime here. Below, Open shows running blocks and Library gives one-click access to every app you've created.",
+  },
+  {
+    target: "#btn-new-block",
+    placement: "bottom",
+    title: "Create a New Block with AI",
+    body: "Describe any tool, dashboard, game, or workflow in plain English—or import an AI skill—and BASS BLOCK builds, validates, and launches it locally.",
+  },
+  {
+    target: ".search-wrap",
+    placement: "bottom",
+    title: "Search Your Blocks",
+    body: "Instantly filter your workspace by block name, description, or language runtime as your library grows.",
+  },
+  {
+    target: "#btn-whop-guide",
+    placement: "bottom",
+    title: "Prompts & Guides Library",
+    body: "Need inspiration or ready-made blueprints? Click Prompts & Guides ↗ to browse curated guides and prompt lists tailored to every profession and use case.",
+  },
+  {
+    target: "#btn-settings",
+    placement: "top-right",
+    title: "AI Settings & Connected Models",
+    body: "Pick or link any AI engine—Claude Code, Gemini CLI, Codex, local free Ollama models, or OpenRouter—manage language runtimes, and replay this tour anytime.",
+  },
+];
+
+let cleanupTour: (() => void) | null = null;
+
+function startOnboardingTour(manual = false) {
+  cleanupTour?.();
+  const prevSidebarMode = state.sidebarMode;
+  if (state.view !== "home") goHome();
+  if (state.sidebarMode !== "full") applySidebarMode("full", false);
+
+  state.tourOpen = true;
+  syncViewport();
+
+  const resolveSteps = () =>
+    TOUR_STEPS.filter((s) => {
+      if (!s.target) return true;
+      const el = document.querySelector(s.target);
+      if (!el) return false;
+      const r = el.getBoundingClientRect();
+      return r.width > 0 && r.height > 0;
+    });
+
+  let activeSteps = resolveSteps();
+  let index = 0;
+
+  const root = $("#tour-root");
+
+  const finish = (markDone = true) => {
+    cleanupTour?.();
+    if (markDone) host.setSettings({ onboardingDone: true }).catch(() => {});
+    if (manual && prevSidebarMode !== "full") applySidebarMode(prevSidebarMode, false);
+  };
+
+  const renderStep = () => {
+    activeSteps = resolveSteps();
+    if (!activeSteps.length || index >= activeSteps.length) {
+      finish(true);
+      return;
+    }
+    const step = activeSteps[index];
+    const isLast = index === activeSteps.length - 1;
+    const targetEl = step.target ? (document.querySelector(step.target) as HTMLElement | null) : null;
+    const rect = targetEl ? targetEl.getBoundingClientRect() : null;
+
+    const layer = h("div", { class: "tour-layer", role: "dialog", "aria-modal": "true", "aria-label": step.title });
+
+    if (rect) {
+      const pad = 6;
+      const spot = h("div", { class: "tour-spotlight" });
+      spot.style.left = `${Math.max(4, rect.left - pad)}px`;
+      spot.style.top = `${Math.max(4, rect.top - pad)}px`;
+      spot.style.width = `${rect.width + pad * 2}px`;
+      spot.style.height = `${rect.height + pad * 2}px`;
+      layer.append(spot);
+    } else {
+      layer.append(h("div", { class: "tour-scrim" }));
+    }
+
+    const dots = h(
+      "div",
+      { class: "tour-dots", "aria-hidden": "true" },
+      ...activeSteps.map((_, i) => h("span", { class: i === index ? "on" : i < index ? "done" : "" })),
+    );
+
+    const card = h(
+      "div",
+      { class: "tour-card" },
+      h(
+        "div",
+        { class: "tour-head" },
+        h("span", { class: "tour-step" }, `Step ${index + 1} / ${activeSteps.length}`),
+        dots,
+        h("span", { class: "spacer" }),
+        h("button", { class: "btn ghost icon-btn small", title: "Skip walkthrough (Esc)", "aria-label": "Skip walkthrough", onclick: () => finish(true) }, svg(ICONS.close)),
+      ),
+      h("h4", {}, step.title),
+      h("p", {}, step.body),
+      h(
+        "div",
+        { class: "tour-foot" },
+        h("button", { class: "btn ghost small", onclick: () => finish(true) }, "Skip"),
+        h("span", { class: "spacer" }),
+        index > 0
+          ? h(
+              "button",
+              {
+                class: "btn ghost small",
+                onclick: () => {
+                  index = Math.max(0, index - 1);
+                  renderStep();
+                },
+              },
+              "Back",
+            )
+          : null,
+        h(
+          "button",
+          {
+            class: "btn primary small",
+            id: "tour-next-btn",
+            onclick: () => {
+              if (isLast) finish(true);
+              else {
+                index++;
+                renderStep();
+              }
+            },
+          },
+          isLast ? "Get started" : "Next →",
+        ),
+      ),
+    );
+
+    layer.append(card);
+    root.replaceChildren(layer);
+
+    // Position the card cleanly relative to target without overlapping or clipping
+    const vw = window.innerWidth;
+    const vh = window.innerHeight;
+    const cardRect = card.getBoundingClientRect();
+    const margin = 16;
+    const gap = 16;
+
+    if (!rect || step.placement === "center") {
+      card.style.left = `${Math.round((vw - cardRect.width) / 2)}px`;
+      card.style.top = `${Math.round((vh - cardRect.height) / 2)}px`;
+    } else if (step.placement === "right") {
+      const left = Math.min(vw - cardRect.width - margin, rect.right + gap);
+      const top = Math.max(margin, Math.min(vh - cardRect.height - margin, rect.top - 8));
+      card.style.left = `${Math.round(left)}px`;
+      card.style.top = `${Math.round(top)}px`;
+    } else if (step.placement === "top-right") {
+      const left = Math.min(vw - cardRect.width - margin, rect.right + gap);
+      const top = Math.max(margin, Math.min(vh - cardRect.height - margin, rect.bottom - cardRect.height));
+      card.style.left = `${Math.round(left)}px`;
+      card.style.top = `${Math.round(top)}px`;
+    } else {
+      // bottom placement (topbar elements)
+      let left = rect.left;
+      if (left + cardRect.width > vw - margin) left = rect.right - cardRect.width;
+      left = Math.max(margin, Math.min(vw - cardRect.width - margin, left));
+      const top = Math.min(vh - cardRect.height - margin, rect.bottom + gap);
+      card.style.left = `${Math.round(left)}px`;
+      card.style.top = `${Math.round(top)}px`;
+    }
+
+    (document.getElementById("tour-next-btn") as HTMLButtonElement | null)?.focus();
+  };
+
+  const onKey = (e: KeyboardEvent) => {
+    if (e.key === "Escape") {
+      e.preventDefault();
+      finish(true);
+    } else if (e.key === "ArrowRight" || e.key === "Enter") {
+      e.preventDefault();
+      if (index >= activeSteps.length - 1) finish(true);
+      else {
+        index++;
+        renderStep();
+      }
+    } else if (e.key === "ArrowLeft" && index > 0) {
+      e.preventDefault();
+      index--;
+      renderStep();
+    }
+  };
+  const onResize = () => renderStep();
+
+  document.addEventListener("keydown", onKey);
+  window.addEventListener("resize", onResize);
+
+  cleanupTour = () => {
+    document.removeEventListener("keydown", onKey);
+    window.removeEventListener("resize", onResize);
+    root.replaceChildren();
+    state.tourOpen = false;
+    cleanupTour = null;
+    syncViewport();
+  };
+
+  renderStep();
+}
+
 // ---------------------------------------------------------------- events from main
 host.onBlocksChanged(() => refreshBlocks());
 host.onNavigate(async ({ id }: { id: string }) => {
@@ -1503,10 +1815,14 @@ host.onBlockClosed(({ id }: { id: string }) => {
 $("#nav-home").addEventListener("click", goHome);
 $("#nav-new").addEventListener("click", () => showCreate());
 $("#btn-settings").addEventListener("click", showSettings);
+$("#btn-sidebar-minimize").addEventListener("click", cycleSidebarMinimize);
+$("#sidebar").addEventListener("transitionend", () => syncViewport());
 host.onMenu(({ action }: { action: string }) => {
   const id = state.view !== "home" ? state.view : null;
   if (action === "new") return showCreate();
   if (action === "home") return goHome();
+  if (action === "sidebar") return cycleSidebarMinimize();
+  if (action === "tour") return startOnboardingTour(true);
   if (!id) return;
   if (action === "close") closeBlock(id);
   else if (action === "reload") host.reloadBlock(id);
@@ -1528,9 +1844,18 @@ setInterval(async () => {
 }, 3000);
 
 (async () => {
-  const [agents, runtimes, settings] = await Promise.all([host.detectAgents(), host.detectRuntimes(), host.getSettings()]);
+  const [info, settings] = await Promise.all([host.info(), host.getSettings()]);
+  state.platform = info.platform ?? "darwin";
+  document.body.classList.toggle("mac", state.platform === "darwin");
+  const savedMode: SidebarMode = settings.sidebarMode === "compact" || settings.sidebarMode === "hidden" ? settings.sidebarMode : "full";
+  if (!sidebarTouched) applySidebarMode(savedMode, false);
+  await refreshBlocks();
+  if ((!settings.onboardingDone && !info.isSnapshot) || info.forceTour) {
+    requestAnimationFrame(() => startOnboardingTour(false));
+  }
+  const [agents, runtimes] = await Promise.all([host.detectAgents(), host.detectRuntimes()]);
   state.agents = agents;
   state.runtimes = runtimes;
   state.agent = agents.find((a: AgentInfo) => a.id === settings.agent && a.path) ? settings.agent : agents.find((a: AgentInfo) => a.path)?.id ?? settings.agent;
-  await refreshBlocks();
+  renderSidebar();
 })();

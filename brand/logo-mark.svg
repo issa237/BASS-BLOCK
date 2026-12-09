@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 128 128">
+  <!-- BASS BLOCK — 2C Swiss Modular Matrix (4A Pure Flat Swiss Vector) -->
+  <rect x="4" y="4" width="120" height="120" rx="28" fill="#F4F2EC"/>
+  <rect x="4.5" y="4.5" width="119" height="119" rx="27.5" fill="none" stroke="#121211" stroke-opacity="0.10" stroke-width="1"/>
+  <rect x="26" y="26" width="35" height="35" rx="6" fill="#0D9488"/>
+  <circle cx="84.5" cy="43.5" r="17.5" fill="#D99B26"/>
+  <rect x="26" y="69" width="76" height="33" rx="7" fill="#121211"/>
+</svg>

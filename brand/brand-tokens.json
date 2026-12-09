@@ -1,0 +1,39 @@
+{
+  "brand": "BASS BLOCK",
+  "direction": "Monolith Atelier",
+  "logo": "2C — Swiss Modular Matrix",
+  "expression": "3C — Monolith High-Contrast Dual",
+  "finish": "4A — Pure Flat Swiss Vector",
+  "palette": {
+    "warmAlabaster": "#F4F2EC",
+    "softStone": "#EAE6DC",
+    "cardLight": "#FCFBF8",
+    "matteCharcoal": "#121211",
+    "deepCharcoal": "#141412",
+    "elevatedCharcoal": "#1D1D1A",
+    "studioEmerald": "#0D9488",
+    "studioEmeraldBright": "#14B8A6",
+    "studioEmeraldLight": "#2DD4BF",
+    "warmBrass": "#D99B26",
+    "mutedInkLight": "#52504A",
+    "mutedInkDark": "#A8A49B",
+    "danger": "#C93B2B",
+    "dangerDark": "#EF6A5B"
+  },
+  "typography": {
+    "display": "-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Inter', sans-serif",
+    "body": "-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Inter', 'Helvetica Neue', sans-serif",
+    "mono": "ui-monospace, 'SF Mono', 'JetBrains Mono', Menlo, monospace"
+  },
+  "geometry": {
+    "style": "flat-hairline",
+    "borderWidth": "1px",
+    "radii": {
+      "sm": "8px",
+      "md": "12px",
+      "lg": "16px",
+      "xl": "20px",
+      "appIcon": "22.4%"
+    }
+  }
+}

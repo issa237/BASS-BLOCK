@@ -9,9 +9,13 @@ Status: **Phase 2: Web & Polyglot Blocks (Python, Swift, Rust, C++, Go, Node.js,
 
 Pre-built installers are available on the [**GitHub Releases page**](https://github.com/issa237/BASS-BLOCK/releases/latest):
 
-- **macOS (Apple Silicon `.dmg`)**: [`BASS-BLOCK-0.1.0-arm64.dmg`](https://github.com/issa237/BASS-BLOCK/releases/download/v0.1.0/BASS-BLOCK-0.1.0-arm64.dmg)
-- **macOS (Apple Silicon `.zip`)**: [`BASS-BLOCK-0.1.0-arm64.zip`](https://github.com/issa237/BASS-BLOCK/releases/download/v0.1.0/BASS-BLOCK-0.1.0-arm64.zip)
-- **Windows (64-bit `.exe` Installer)**: [`BASS-BLOCK-0.1.0-x64.exe`](https://github.com/issa237/BASS-BLOCK/releases/download/v0.1.0/BASS-BLOCK-0.1.0-x64.exe)
+- **macOS (Apple Silicon `.dmg`)**: [`BASS-BLOCK-0.2.0-arm64.dmg`](https://github.com/issa237/BASS-BLOCK/releases/download/v0.2.0/BASS-BLOCK-0.2.0-arm64.dmg)
+- **macOS (Apple Silicon `.zip`)**: [`BASS-BLOCK-0.2.0-arm64.zip`](https://github.com/issa237/BASS-BLOCK/releases/download/v0.2.0/BASS-BLOCK-0.2.0-arm64.zip)
+- **Windows (64-bit `.exe` Installer)**: [`BASS-BLOCK-0.2.0-x64.exe`](https://github.com/issa237/BASS-BLOCK/releases/download/v0.2.0/BASS-BLOCK-0.2.0-x64.exe)
+
+## Official User Manual & 100 Pro Prompts Vault
+
+New to BASS BLOCK or want 100 copy-paste blueprints organized across 10 professional sectors? Get the [**BASS BLOCK Official Handbook & 100 Pro Prompts Vault on Whop**](https://whop.com/bass-blocks-doc/bass-block-official-handbook-100-pro-prompts-vault).
 
 ## Get Started from Source (Clone & Run)
 
